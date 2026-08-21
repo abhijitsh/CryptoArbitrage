@@ -1,0 +1,51 @@
+
+================================================================
+  BACKTEST — cross-exchange arbitrage, Indian venues
+================================================================
+
+  source: india-arb/data.arb1
+  events: 3118 per model
+
+  ABLATION
+  model                  opps   trades      fill%     net (Rs)  mean bps
+  ----------------------------------------------------------------------
+  A  spread only         3434     3434      18.8% -29301391.50   -187.04
+  B  + liquidity         3364     3364     100.0%    224233.35     23.61
+  C  + fees & GST         357      357     100.0%       103.99     15.14
+  C' + TDS                274      274     100.0%        53.85     16.57
+  D  + latency            274      274     100.0%        53.54     16.53
+
+  COST ATTRIBUTION  (D  + latency)
+    gross arbitrage                    487.39
+    taker fees                        -345.65
+    GST on fees                        -61.60
+    TDS carry                          -26.60
+    transfer costs                       0.00
+                             ----------------
+    net                                 53.54
+
+    peak TDS withheld                  531.25   <-- the working-capital constraint
+    total TDS withheld                 531.25
+
+  EXECUTION
+    filled 274   partial 0   one-legged 0   missed 0
+    win rate 99.6%   per-trade Sharpe 1.510   max drawdown Rs 0.13
+    latency cost Rs 0.28
+
+VERIFICATION REPORT
+
+  accounting identity          PASS     max residual 0 paise
+  sample size                  PASS     274 trades
+  bootstrap CI                 PASS     95% CI on mean trade PnL: [16, 24] paise
+  look-ahead guard             PASS     zero-latency 5385 vs real 5354 paise
+  ablation monotonic           PASS     4 cost rows checked
+  frictionless ceiling         PASS     result is 0.02% of the zero-friction maximum (22423335 paise)
+  paper-trade agreement        PENDING  requires a live run over the same period
+  hand recomputation           PENDING  10 random trades, recomputed from raw books
+  independent reimplementation PENDING  research/crosscheck.py
+  latency model                WARN     placeholder distribution, not measured from live T1..T7
+
+  STATUS: NOT VERIFIED  —  0 failures, 1 warnings, 3 pending
+  Results below are reported but must not be quoted as findings
+  until the failures are fixed and the pending checks are done.
+

@@ -1,0 +1,34 @@
+
+====================================================================
+  BTC/INR — CoinDCX vs WazirX, daily closes
+====================================================================
+  overlapping days   : 975  (2023-11-24 .. 2026-08-19)
+  dropped as stale   : 465  (48%)
+  usable days        : 510
+
+  median gap         :     76.5 bps
+  p90                :    168.3 bps
+  p99                :    299.7 bps
+  max                :    923.2 bps
+
+  breakeven needed   :    117.3 bps
+  days above it      : 136 / 510 (26.7%)
+
+  --> exceeded breakeven on 136 clean days — needs intraday resolution to judge
+
+====================================================================
+  ETH/INR — CoinDCX vs WazirX, daily closes
+====================================================================
+  overlapping days   : 974  (2023-11-24 .. 2026-08-19)
+  dropped as stale   : 463  (48%)
+  usable days        : 511
+
+  median gap         :     78.1 bps
+  p90                :    187.6 bps
+  p99                :    352.5 bps
+  max                :    806.9 bps
+
+  breakeven needed   :    117.3 bps
+  days above it      : 157 / 511 (30.7%)
+
+  --> exceeded breakeven on 157 clean days — needs intraday resolution to judge

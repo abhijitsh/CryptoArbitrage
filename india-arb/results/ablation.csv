@@ -1,0 +1,6 @@
+model,opportunities,trades,fill_pct,net_rs,mean_bps
+A  spread only,3434,3434,18.8,-29301391.5,-187.04
+B  + liquidity,3364,3364,100.0,224233.35,23.61
+C  + fees & GST,357,357,100.0,103.99,15.14
+C' + TDS,274,274,100.0,53.85,16.57
+D  + latency,274,274,100.0,53.54,16.53
