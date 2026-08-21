@@ -140,20 +140,3 @@ cd india-arb && bash build.sh                # builds and runs all four suites
 Requires MSYS2 with GCC 13+, `libwebsockets`, `libcurl`, `nlohmann-json`.
 
 Every command in order, with expected output: **[`RUNBOOK.md`](RUNBOOK.md)**.
-
----
-
-## Honest limitations
-
-- **The sample is small.** Continuous WebSocket recording began 2026-08-21. Any result
-  before several weeks have accrued rests on thin evidence.
-- **Latency figures are poll-cadence figures.** CoinDCX publishes ~1/s; no transport gets
-  below that. The latency model in the backtester is a placeholder distribution, and the
-  verification report flags it.
-- **The analysis rests on one venue pair.** WazirX — post-hack, publishing BTC only every
-  ~11.6 s — is the sole counterparty.
-- **Models E, F and F′ are not built.** F′, the turnover sweep, is the intended headline:
-  the maximum trade frequency that survives the TDS withholding cycle.
-- **Findings reverse on window length.** A 45-minute sample said zero executable
-  opportunities; 3.7 hours said 714. Neither is the answer. That instability is why the
-  recorder runs.
