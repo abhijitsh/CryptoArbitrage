@@ -1,0 +1,44 @@
+  NAIVE SCREEN (ablation model A) — traded prices, no order book.
+  Every figure below is an UPPER BOUND on what was executable.
+
+====================================================================
+  BTC/INR — CoinDCX vs WazirX, 1d candles
+====================================================================
+  overlapping buckets : 975  (999.0 days)
+  dropped as stale    : 463  (47%)   — one or both venues did not trade
+  usable              : 512
+
+  median gap          :     75.7 bps
+  p90                 :    168.3 bps
+  p99                 :    299.7 bps
+  max                 :    923.2 bps
+
+  breakeven needed    :    117.3 bps
+  buckets above it    : 135 / 512 (26.4%)
+
+  --> 135 buckets show an apparent gap above breakeven.
+      APPARENT is doing real work in that sentence: these are traded
+      prices, not quotes. Without depth there is no way to know how
+      much size any of them would have absorbed, and the live L2
+      analysis found the executable answer was far smaller.
+
+====================================================================
+  ETH/INR — CoinDCX vs WazirX, 1d candles
+====================================================================
+  overlapping buckets : 974  (999.0 days)
+  dropped as stale    : 463  (48%)   — one or both venues did not trade
+  usable              : 511
+
+  median gap          :     78.2 bps
+  p90                 :    186.6 bps
+  p99                 :    352.5 bps
+  max                 :    806.9 bps
+
+  breakeven needed    :    117.3 bps
+  buckets above it    : 157 / 511 (30.7%)
+
+  --> 157 buckets show an apparent gap above breakeven.
+      APPARENT is doing real work in that sentence: these are traded
+      prices, not quotes. Without depth there is no way to know how
+      much size any of them would have absorbed, and the live L2
+      analysis found the executable answer was far smaller.

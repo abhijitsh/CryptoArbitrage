@@ -1,0 +1,52 @@
+
+order-book structure benchmark
+  TSC             3.294 GHz
+  read overhead   132 cycles (40.1 ns) — included in every figure below
+  stream          500000 updates, depth-weighted toward the touch
+  seeded book     50 levels per side
+
+  apply_delta              impl       p50       p90       p99     p99.9       max
+  ----------------------------------------------------------------------------
+                      array[64]     80.2    120.2    160.3    230.4 193111.9   ns
+                     sorted vec     90.2    130.2    180.3    300.6 211136.0   ns
+                       std::map    110.2    200.4    360.7    791.5 1088364.1   ns
+
+  best bid+ask             impl       p50       p90       p99     p99.9       max
+  ----------------------------------------------------------------------------
+                      array[64]     40.1     50.1     50.1     60.1 118229.1   ns
+                     sorted vec     40.1     50.1     50.1     70.1 238055.8   ns
+                       std::map     40.1     50.1     50.1     60.1 214301.6   ns
+
+  walk_buy ~10 lvl         impl       p50       p90       p99     p99.9       max
+  ----------------------------------------------------------------------------
+                      array[64]     70.1     80.2    100.2    160.3  16971.8   ns
+                     sorted vec     70.1     90.2    110.2    190.4 250810.0   ns
+                       std::map     70.1     90.2    110.2    180.3 366251.5   ns
+
+  depth_levels(5)          impl       p50       p90       p99     p99.9       max
+  ----------------------------------------------------------------------------
+                      array[64]     40.1     50.1     50.1     70.1  16896.5   ns
+                     sorted vec     50.1     50.1     60.1     80.2  71994.9   ns
+                       std::map     80.2    100.2    120.2    160.3 211566.5   ns
+
+  memory per book
+    array[64]    2096 bytes, inline, zero allocations
+    sorted vec   64 bytes inline + heap
+    std::map     128 bytes inline + one node allocation per level
+
+    six books, array layout: 12576 bytes total (fits in L1)
+
+  ratios at p99 (lower is better)
+    apply_delta   array 1.00x   vec 1.12x   map 2.25x
+    walk_buy      array 1.00x   vec 1.10x   map 1.10x
+
+  batched throughput (measurement overhead amortized away)
+                    array[64]   sorted vec     std::map
+  ------------------------------------------------------
+  best bid+ask         1.02 ns       1.07 ns       1.17 ns
+  depth_lvls(5)        3.40 ns       3.65 ns      21.30 ns
+  walk ~10 lvl        16.22 ns      16.04 ns      16.39 ns
+
+  note: the multi-microsecond maxima above are OS scheduling,
+        not the data structure. That is why p99 is the figure quoted.
+

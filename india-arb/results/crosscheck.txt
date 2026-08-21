@@ -1,0 +1,18 @@
+  3388 snapshots from 6 files
+
+  venue/instr             polls  bid uniq  ask uniq   verdict
+  --------------------------------------------------------------
+  coindcx BTC_INR           563       232        34   live
+  coindcx ETH_INR           565       307        52   live
+  wazirx BTC_INR            565        40        19   DORMANT — excluded
+  wazirx ETH_INR            565        73         4   DORMANT — excluded
+  zebpay BTC_INR            565       159        28   DORMANT — excluded
+  zebpay ETH_INR            565       165        33   live
+
+  excluding 3 dormant book(s): a quote that never moves
+  is a stale resting order, not a tradeable market.
+
+  3388 venue-pair evaluations, 1758 rejected as stale
+  0 with positive NET edge after all costs
+
+  --> no executable arbitrage in this sample
