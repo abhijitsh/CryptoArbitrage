@@ -1,8 +1,9 @@
 # Cross-Exchange Cryptocurrency Arbitrage in Indian Markets
 
 A C++20 research system measuring whether cross-exchange crypto arbitrage survives
-India's cost structure — and in particular the 1% TDS withheld on every sale, which is
-an order of magnitude larger than every other cost in the model.
+India's cost structure — and in particular the 1% TDS withheld on every sale, which at
+realistic exchange fees is not what decides the answer but is what caps turnover: it
+withholds a median of 5.6x a viable trade's profit for nine months.
 
 Three venues, two instruments, six order books. C++ on the hot path, Python offline,
 joined only by files.
@@ -101,13 +102,23 @@ socket removes the 2.5 s average wait for the next poll, it does not make the ve
 publish faster. The larger gain is that `vs` increments by exactly one per message, so a
 dropped message is a detectable fact.
 
-**The cost floor.** The engine puts breakeven at **117.3 bps**. The best gross edge
-observed across all six directed pairs was **+3.4 bps** — a factor of 34 short. Pinned as
-a regression test.
+**The cost floor.** For the pair the engine actually trades, CoinDCX↔WazirX, breakeven
+is **17.0 bps** — 10 bps of taker fees (5 a side, operator-supplied 2026-08-31), 1.8 bps of
+GST on them, and 5.18 bps of TDS carry.
+The widely quoted **117.3 bps** is a *CoinDCX→Zebpay* figure, and Zebpay is `Monitor`:
+`scan()` refuses to pair it and a test asserts that. It is pinned as a regression test in
+`test_cost.cpp`, which is legitimate as a fixture but is not this system's cost floor.
+
+Note what dominates, and how much that moved. Fees and GST are 11.8 of those 17.0 bps and
+TDS carry is 5.18 — so carry is now **31%** of the stack, against 6% under the old 50/20
+placeholder. TDS is still not the largest per-trade cost, but at real fee levels it is no
+longer a rounding error either. The fees remain operator-supplied rather than verified
+against published tier tables, which is why the census sweeps them instead of resting on
+one row.
 
 **Apparent gap over time,** from public candles — a naive screen, model A only, no depth:
 
-| Resolution | Span | Median gap | Above 117.3 bps |
+| Resolution | Span | Median gap | Above 17.0 bps |
 |---|---|---|---|
 | Hourly | 41.6 days | 83.0 bps | 26.3% (BTC) |
 | Daily | 999 days | 75.7 bps | 26.4% |
@@ -115,6 +126,57 @@ a regression test.
 Three independent screens agree within 1 bps. But candles are traded prices, not quotes —
 these are upper bounds, and the live L2 analysis finds the executable answer far smaller.
 **That difference is the finding the project is built to measure.**
+
+---
+
+## The result
+
+Measured by `edge.exe` over the whole recorded corpus: 51 files, 1.96 M events, 3.92 M
+scans, 46.8 h of event time, of which only **17.6 h** had a valid book on both tradeable
+venues at once.
+
+**At the configured schedule — 5 bps taker a side on CoinDCX and WazirX, plus 18% GST —
+cross-exchange arbitrage clears its costs.** The cost floor is **16.98 bps** (10 bps of
+fees, 1.8 of GST on them, 5.18 of TDS carry), and **12.8% of live scans clear it**.
+
+| Taker fee / leg | Cost floor | Viable scans | Median notional | Median net | Withheld ÷ profit | Return on withheld |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 bps (statutory only) | 5.2 bps | 16.00% | Rs 35,481 | Rs 17.78 | 4.5x | 30.3%/yr |
+| **5 bps (configured)** | **17.0 bps** | **12.80%** | **Rs 14,125** | **Rs 11.22** | **5.6x** | **24.0%/yr** |
+| 10 bps | 28.8 bps | 9.37% | Rs 4,467 | Rs 4.47 | 8.9x | 15.2%/yr |
+| 20 bps | 52.4 bps | 1.86% | Rs 708 | Rs 0.22 | 11.2x | 12.1%/yr |
+| 50 bps | 123.2 bps | 0.11% | Rs 22 | Rs 0.01 | 22.4x | 6.0%/yr |
+
+Two artifact explanations were tested and neither holds. Viable scans sit at a median book
+age of 3.45 s against 2.85 s for scans in general, so this is not stale data being read
+against a fresher venue. And 79.5% of scans survive a filter requiring both touches to have
+moved within five minutes, so it is not WazirX's dormant resting orders either.
+
+**What TDS actually does.** Every sale withholds 1% of notional under s.194S, returned
+around 270 days later. On the median viable trade that is Rs 141.25 held against Rs 11.22
+of profit — a median per-trade ratio of **5.6x**. That capital earns an implied **24.0%/yr**
+while outstanding, against the 7%/yr it is assumed to cost, so at this fee level **the trade
+does fund its own withholding**. TDS caps how many positions can run concurrently; it no
+longer decides whether the trade is worth doing.
+
+Note how much the fee schedule moves this. At the old 50/20 placeholder the floor was 87.8
+bps and essentially nothing survived; at 5/5 it is 17.0 bps and an eighth of all scans do.
+The sweep exists because that sensitivity is the honest way to report a result that depends
+on a number the venues can change without notice.
+
+Full output: [`india-arb/results/edge_census.txt`](india-arb/results/edge_census.txt).
+Robustness re-run on the most recent three days:
+[`edge_census_recent.txt`](india-arb/results/edge_census_recent.txt) — same shape, larger
+trades (median Rs 56,234 notional at Rs 35.48 net).
+
+**What this still does not establish.** Rs 11.22 a trade is a real edge and a tiny one;
+whether it is a business depends on turnover this sample cannot measure, with only 17.6 h of
+two-sided market in it. The latency model is a placeholder distribution rather than measured
+T1..T7, so model D is untested. Section 115BBH — 30% flat on gains with **no loss set-off** —
+is declared in `cost/config.hpp` and read by nothing, so it is in none of these numbers; with
+no set-off, a failed leg cannot be netted against a winning trade, and that asymmetry is
+exactly what an untested execution model hides. `backtest.exe` still prints `NOT VERIFIED`,
+correctly.
 
 ---
 

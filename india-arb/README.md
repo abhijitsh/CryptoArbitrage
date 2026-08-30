@@ -249,8 +249,19 @@ First live cross-venue measurement, BTC/INR:
 | WazirX | 20 | 150.6 bps |
 
 Best gross edge across all six directed pairs: **+3.4 bps**. Running that through the cost
-engine gives a **breakeven of 117.3 bps** and a **net of −113.9 bps** — a factor of 34 short.
-That case is pinned as a regression test in `test_cost.cpp`.
+engine gives a **breakeven of 117.3 bps** and a **net of −113.9 bps**. That case is pinned as
+a regression test in `test_cost.cpp`.
+
+**Read that number carefully.** Its fixture is `CoinDCX -> Zebpay`, and 117.3 bps decomposed
+as CoinDCX 50 + Zebpay 45 taker, +18% GST, +5.2 bps TDS carry — all placeholder fees. Zebpay
+is `Monitor`: `scan()` will not pair it. With the operator-supplied schedule of 5 bps a side
+on the two analysed venues, the pair this system actually trades has a floor of **17.0 bps**,
+and that fixture now prints 64.2. The regression test is a valid fixture and was never a
+valid headline.
+
+It is also a single observation from one minute on 2026-08-19. The corpus-wide answer is in
+`results/edge_census.txt`, produced by `edge.exe`, and it is a different and more interesting
+result: the edge is real, and far too small to carry the TDS withholding.
 
 Numbers produced by `backtest.exe` on synthetic data use a deliberately mispriced fixture so
 that trades occur and the downstream code is exercised. They say nothing about the real market.

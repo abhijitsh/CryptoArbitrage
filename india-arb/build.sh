@@ -35,6 +35,7 @@ $CXX $STD $OPT -Wall -Wextra -Wno-array-bounds -o build/backtest.exe src/apps/ba
 $CXX $STD $OPT -Wall -Wextra -march=native -o build/bench_book.exe bench/bench_book.cpp
 $CXX $STD $OPT -Wall -Wextra -o build/ingest.exe   src/apps/ingest.cpp
 $CXX $STD $OPT -Wall -Wextra -Werror -o build/bookhealth.exe src/apps/bookhealth.cpp
+$CXX $STD $OPT $WARN -o build/edge.exe src/apps/edge.cpp
 # -lwebsockets: CoinDCX socket.io + WazirX raw WS.  -lcurl: the CoinDCX book seed only.
 $CXX $STD $OPT -Wall -Wextra -Werror -o build/record.exe   src/apps/record.cpp -lwebsockets -lcurl
 echo

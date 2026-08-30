@@ -106,17 +106,35 @@ public:
     // Oldest event across all rings, by our own receive clock.
     bool next(MarketEvent& out) override {
         for (;;) {
-            int oldest = -1;
-            Nanos best = ~Nanos{0};
-            for (int i = 0; i < kVenues; ++i) {
-                const MarketEvent* e = rings_[i]->peek();
-                if (e && e->recv_ts < best) { best = e->recv_ts; oldest = i; }
-            }
-            if (oldest >= 0) { rings_[oldest]->pop(out); return true; }
+            if (pop_oldest(out)) return true;
             if (!running_.load(std::memory_order_acquire)) return false;
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
+
+    // next(), but with a deadline. Returns false on timeout as well as on
+    // shutdown; running() tells the two apart.
+    //
+    // next() cannot return without an event, so a caller that also has work to
+    // do on a clock — rotate the file, print a report, notice the feed has
+    // gone silent — is blind for exactly as long as the venues say nothing.
+    // That is not hypothetical. On 2026-08-30 every run recorded normally for
+    // 60 minutes, went quiet, and then sat alive and mute for another 60,
+    // because the rotation deadline was only ever checked after an event
+    // arrived. Half of that day's wall-clock recording produced no data and
+    // nothing in the log said so. Handing the clock back to the caller on
+    // timeout is what makes a stall observable at all.
+    bool poll_next(MarketEvent& out, std::chrono::milliseconds wait) {
+        const auto deadline = std::chrono::steady_clock::now() + wait;
+        for (;;) {
+            if (pop_oldest(out)) return true;
+            if (!running_.load(std::memory_order_acquire)) return false;
+            if (std::chrono::steady_clock::now() >= deadline) return false;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    }
+
+    bool running() const noexcept { return running_.load(std::memory_order_acquire); }
 
     const char* describe() const override { return "live-websocket"; }
 
@@ -449,6 +467,20 @@ private:
         if (sym == "BTCINR") { out = Instr::BTCINR; return true; }
         if (sym == "ETHINR") { out = Instr::ETHINR; return true; }
         return false;
+    }
+
+    // Non-blocking: pop the oldest queued event across venues, or report that
+    // every ring is empty. The one place ring ordering is decided.
+    bool pop_oldest(MarketEvent& out) {
+        int oldest = -1;
+        Nanos best = ~Nanos{0};
+        for (int i = 0; i < kVenues; ++i) {
+            const MarketEvent* e = rings_[i]->peek();
+            if (e && e->recv_ts < best) { best = e->recv_ts; oldest = i; }
+        }
+        if (oldest < 0) return false;
+        rings_[oldest]->pop(out);
+        return true;
     }
 
     std::uint64_t last_seq_[2]{0, 0};   // CoinDCX, per instrument

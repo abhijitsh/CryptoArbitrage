@@ -66,19 +66,43 @@ int main(int argc, char** argv) {
     const auto started = std::chrono::steady_clock::now();
     std::uint64_t written = 0, rejected = 0;
     auto last_report = started;
+    auto last_event  = started;
+
+    // A recorder that is alive but receiving nothing is worse than one that
+    // crashed, because the supervisor restarts a crash and cannot see a
+    // freeze. Zebpay alone polls every 5 s, so silence from every venue at
+    // once is never a quiet market - it is a dead process holding a rotation
+    // slot. Exit and let the supervisor bring up fresh connections.
+    constexpr auto kStallLimit = std::chrono::seconds(180);
 
     MarketEvent e;
     while (!g_stop.load(std::memory_order_acquire)) {
-        // next() blocks briefly when idle, so this loop does not spin.
-        if (!live.next(e)) break;
-
-        writer.write(e);
-        ++written;
-        if (!apply_event(books, e)) ++rejected;
+        // Bounded wait, not a blocking one. Everything below this line is on a
+        // clock, and a clock that only advances when data arrives cannot
+        // measure the absence of data.
+        const bool got = live.poll_next(e, std::chrono::milliseconds(200));
+        if (!got && !live.running()) break;
 
         const auto now = std::chrono::steady_clock::now();
+
+        if (got) {
+            writer.write(e);
+            ++written;
+            if (!apply_event(books, e)) ++rejected;
+            last_event = now;
+        }
+
         if (limit_s &&
             std::chrono::duration_cast<std::chrono::seconds>(now - started).count() >= limit_s) {
+            break;
+        }
+
+        const auto quiet_s =
+            std::chrono::duration_cast<std::chrono::seconds>(now - last_event).count();
+        if (quiet_s >= kStallLimit.count()) {
+            std::printf("\nSTALL: no events from any venue for %lld s - exiting for restart\n",
+                        (long long)quiet_s);
+            std::fflush(stdout);
             break;
         }
 
@@ -105,6 +129,7 @@ int main(int argc, char** argv) {
                             name(books[b].state()));
             }
             std::printf("\n");
+            std::fflush(stdout);
         }
     }
 

@@ -11,6 +11,11 @@
 # Design rules, each earned:
 #   - Rotate hourly. One corrupt file costs an hour, not a fortnight.
 #   - Restart on ANY exit, zero or not. A clean exit is still an exit.
+#   - Restart on a stall, too. An exit is not the only way to stop recording,
+#     and the quiet way is worse: on 2026-08-30 three runs in a row recorded
+#     for 60 minutes, stopped writing, and sat alive and mute until their
+#     rotation deadline tripped an hour later. Every one exited rc=0. Half a
+#     day of wall clock produced no data and the log said nothing was wrong.
 #   - Back off gently on repeated rapid failure, so a venue outage does not
 #     turn into a hot loop against someone's public endpoint.
 #   - Log every transition with a timestamp. "When did it stop?" must be
@@ -19,12 +24,16 @@
 # Usage:
 #   bash supervise.sh              # record until killed
 #   bash supervise.sh 1800         # 30-minute files instead of hourly
+#   bash supervise.sh 3600 300     # ... and kill a recorder idle for 300 s
 set -uo pipefail
 
 export PATH="/c/msys64/mingw64/bin:$PATH"
 cd "$(dirname "$0")"
 
 ROTATE_S=${1:-3600}
+# Kill a recorder whose output file has not grown for this long. Zebpay alone
+# writes every 5 s, so a flat file for minutes on end is never a quiet market.
+STALL_S=${2:-300}
 OUT_DIR="../data/ws"
 LOG="$OUT_DIR/supervisor.log"
 
@@ -56,7 +65,7 @@ fi
 echo $$ > "$LOCK"
 trap 'rm -f "$LOCK"' EXIT
 
-log "supervisor starting: ${ROTATE_S}s per file -> $OUT_DIR"
+log "supervisor starting: ${ROTATE_S}s per file, ${STALL_S}s stall limit -> $OUT_DIR"
 log "venues: coindcx (ws), wazirx (ws), zebpay (rest, monitor only)"
 
 backoff=2
@@ -83,6 +92,33 @@ while true; do
 
     ./build/record.exe "$out" "$ROTATE_S" >> "$LOG" 2>&1 &
     child=$!
+
+    # Watch the file, not the process.
+    #
+    # `wait` cannot see a recorder that is alive but frozen, which is exactly
+    # the failure this supervisor kept missing. The recorder now notices its
+    # own stalls, but a process too starved to run its own loop cannot notice
+    # anything, so the check that counts lives out here in a separate process:
+    # is the file growing? Nothing else is evidence that data is being
+    # recorded, and recording data is the entire job.
+    last_size=0
+    last_growth=$started
+    while kill -0 "$child" 2>/dev/null; do
+        sleep 30
+        now=$(date +%s)
+        size=$(stat -c%s "$out" 2>/dev/null || echo 0)
+        if [ "$size" -gt "$last_size" ]; then
+            last_size=$size
+            last_growth=$now
+        elif [ $((now - last_growth)) -ge "$STALL_S" ]; then
+            log "  STALL: $out flat for $((now - last_growth))s - killing pid $child"
+            kill "$child" 2>/dev/null
+            sleep 5
+            kill -9 "$child" 2>/dev/null
+            break
+        fi
+    done
+
     wait "$child"
     rc=$?
     child=""

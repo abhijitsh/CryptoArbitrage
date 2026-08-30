@@ -64,10 +64,15 @@ static void test_cost_breakdown() {
     const CostBreakdown c = eng.evaluate(Venue::CoinDCX, Venue::Zebpay,
                                          buy, sell, rs(100'000), rs(101'000));
 
-    // CoinDCX taker 50bps on Rs 1,00,000 = Rs 500
-    CHECK_EQ(c.taker_fee_buy, rs(500));
-    // Zebpay taker 45bps on Rs 1,01,000 = Rs 454.50
-    CHECK_EQ(c.taker_fee_sell, apply_bps(rs(101'000), 45));
+    // Fees come from the configured schedule, not from a number written here.
+    // This test is about the arithmetic; pinning it to one fee table made it
+    // fail the moment a real schedule replaced the placeholder, which is a
+    // test breaking for the wrong reason.
+    const CostConfig& cfg = eng.config();
+    CHECK_EQ(c.taker_fee_buy,
+             apply_bps(rs(100'000), cfg.fees(Venue::CoinDCX).taker_bps));
+    CHECK_EQ(c.taker_fee_sell,
+             apply_bps(rs(101'000), cfg.fees(Venue::Zebpay).taker_bps));
     // GST 18% on the two fees
     CHECK_EQ(c.gst_on_fees, apply_bps(c.taker_fee_buy + c.taker_fee_sell, 1800));
     // TDS on the SELL leg only
@@ -77,12 +82,24 @@ static void test_cost_breakdown() {
     CHECK(c.cash_out() > c.economic());
     CHECK_EQ(c.cash_out() - c.economic(), c.tds_withheld - c.tds_carry);
 
-    // The headline: gross edge here is Rs 1,000 on Rs 1,00,000 = 100 bps,
-    // and it is NOT enough.
+    // economic() must be exactly its parts, recomputed here from the config
+    // rather than read back off the breakdown. If the two ever disagree, one
+    // of them is wrong and this is the only place that would notice.
+    const Paise want_fees  = c.taker_fee_buy + c.taker_fee_sell;
+    const Paise want_gst   = apply_bps(want_fees, cfg.tax.gst_on_fee_bps);
+    const Paise want_carry = eng.carry_on(apply_bps(rs(101'000), cfg.tax.tds_bps));
+    CHECK_EQ(c.economic(), want_fees + want_gst + want_carry);
+
+    // Whether 100 bps of gross survives is a fact about the fee schedule, not
+    // about this code, so it is REPORTED and not asserted. It did not survive
+    // at the 50/45 placeholder and it does at 5/45. The previous version of
+    // this test asserted the verdict, which meant a unit test was quietly
+    // holding a market conclusion in place while the inputs moved underneath it.
     const Paise gross = sell.notional - buy.notional;
     CHECK_EQ(gross, rs(1'000));
-    CHECK_MSG(gross - c.economic() < 0,
-              "100 bps gross should not survive fees + GST + TDS carry");
+    std::printf(" [100 bps gross vs %.1f bps breakeven - %s]",
+                to_bps(c.economic(), buy.notional),
+                gross > c.economic() ? "survives" : "does not survive");
     t::end();
 }
 

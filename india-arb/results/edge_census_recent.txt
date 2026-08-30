@@ -1,0 +1,114 @@
+  ../data/ws/ws_20260829T100521Z.arb1                72571 ev    1.00 h  gross max  +20.49 bps
+  ../data/ws/ws_20260829T120528Z.arb1                55088 ev    1.49 h  gross max  +71.17 bps
+  ../data/ws/ws_20260829T181008Z.arb1                56025 ev    1.00 h  gross max  +49.00 bps
+  ../data/ws/ws_20260830T074329Z.arb1                 9682 ev    0.16 h  gross max  +57.80 bps
+  ../data/ws/ws_20260830T075427Z.arb1                55243 ev    1.00 h  gross max  +32.50 bps
+  ../data/ws/ws_20260830T095430Z.arb1                51131 ev    1.00 h  gross max  +20.28 bps
+  ../data/ws/ws_20260830T115435Z.arb1                62041 ev    1.00 h  gross max  +45.01 bps
+  ../data/ws/ws_20260830T133948Z.arb1                72446 ev    1.00 h  gross max  +53.83 bps
+  ../data/ws/ws_20260830T144519Z.arb1                46557 ev    0.59 h  gross max  +89.10 bps
+  ../data/ws/ws_20260830T170740Z.arb1                82646 ev    1.00 h  gross max  +50.89 bps
+  ../data/ws/ws_20260830T181254Z.arb1                20090 ev    1.00 h  gross max  +68.00 bps
+  ../data/ws/ws_20260830T191827Z.arb1                21140 ev    0.27 h  gross max   +1.26 bps
+  skip ../data/ws/ws_20260831T*.arb1: cannot open ../data/ws/ws_20260831T*.arb1
+
+================================================================
+  EDGE CENSUS - CoinDCX <-> WazirX, BTC_INR + ETH_INR
+================================================================
+
+  files            12
+  events           604660
+  scans            1209320
+  covered          10.5 h  of event time (recorder holes excluded)
+
+  BOOK AVAILABILITY  (share of covered time with a valid book)
+    instrument     coindcx     wazirx       both      joint hours
+    BTC_INR          94.7%       51.9%       51.9%          5.5
+    ETH_INR          94.7%       51.9%       51.9%          5.5
+
+  SCAN OUTCOMES  (at zero fees - the most permissive floor)
+    ok                         151121    12.50%
+    book-not-ok                489322    40.46%
+    negative-gross             554969    45.89%
+    costs-exceed-edge           13750     1.14%
+    stale                         158     0.01%
+
+  GROSS EDGE AVAILABLE  (bps, smallest rung, 719840 priced scans)
+    mean   -50.04   p50   -48.45   p90   +28.05   p99   +62.75   p99.9   +81.15   max   +89.10
+
+  TOUCH LIVENESS  (is the quote a market, or a resting order?)
+    book                    updates       moves    move rate
+    coindcx  BTC_INR         279201       14543       5.21%
+    coindcx  ETH_INR         306456       13991       4.57%
+    zebpay   BTC_INR           6945        2022      29.11%
+    zebpay   ETH_INR           6945        2326      33.49%
+    wazirx   BTC_INR           2610        1193      45.71%
+    wazirx   ETH_INR           2468         635      25.73%
+
+  FEE SWEEP  (TDS + GST always charged; per-leg taker fee varies)
+    taker/leg              viable scans      share    best net    mean net
+    0 bps  (statutory only)       151121    20.9937%     +85.05     -55.83
+    1 bps                        147449    20.4836%     +85.05     -57.07
+    2 bps                        143261    19.9018%     +85.05     -59.33
+    3 bps                        134982    18.7517%     +76.95     -62.99
+    5 bps                        121090    16.8218%     +76.95     -65.51
+    7 bps                        103143    14.3286%     +64.80     -73.40
+    10 bps                        70692     9.8205%     +64.80     -77.93
+    15 bps                        37141     5.1596%     +48.60     -90.55
+    20 bps                        16609     2.3073%     +36.45    -102.42
+    25 bps                         7087     0.9845%     +28.35    -112.21
+    35 bps                            0     0.0000%      +0.00    -137.99
+    50 bps                            0     0.0000%     -28.35    -171.36
+    configured schedule          121090    16.8218%     +76.95     -65.51
+
+  LIVE-ONLY SWEEP  (both touches moved within 300 s)
+    475588 of 719840 priced scans survive (66.07%)
+    gross  mean   -55.97   p50   -63.45   p90   +28.05   p99   +58.75   max   +89.10
+    taker/leg              viable scans      share    best net    mean net
+    0 bps  (statutory only)       103176    21.6944%     +85.05     -61.74
+    1 bps                         99845    20.9940%     +85.05     -63.08
+    2 bps                         97705    20.5440%     +85.05     -65.79
+    3 bps                         92454    19.4399%     +76.95     -68.77
+    5 bps                         83028    17.4580%     +76.95     -71.53
+    7 bps                         70392    14.8010%     +64.80     -78.99
+    10 bps                        45863     9.6434%     +64.80     -84.17
+    15 bps                        17308     3.6393%     +48.60     -96.31
+    20 bps                         7176     1.5089%     +36.45    -108.21
+    25 bps                         2544     0.5349%     +28.35    -118.28
+    35 bps                            0     0.0000%      +0.00    -143.75
+    50 bps                            0     0.0000%     -28.35    -178.08
+
+  BOOK AGE AT SCAN  (seconds; the staleness test)
+    all priced scans   p50   3.85   p90   9.35   p99  10.75
+    viable scans       p50   3.75   p90   9.35   p99  10.75
+    If the second row is materially older than the first, the
+    edge is one venue being read against another venue's future.
+
+  SIZE OF THE VIABLE TRADES, AND WHAT TDS DOES TO THEM  (live-only)
+    Withheld is 1% of notional under s.194S, returned in 270 days. The
+    last column annualises net/withheld: what a rupee of withheld
+    capital earns while the refund is outstanding. Compare it against
+    the 7.00%/yr that capital is assumed to cost. (*) w/profit is the
+    MEDIAN PER-TRADE ratio, not median withheld over median net.
+
+    taker/leg      median notional   median net    withheld   w/profit*  return on withheld
+    0 bps                70794.58        70.79      707.95        5.6x            24.04%
+    1 bps                70794.58        56.23      707.95        7.1x            19.10%
+    2 bps                70794.58        56.23      707.95        7.1x            19.10%
+    3 bps                70794.58        44.67      707.95        8.9x            15.17%
+    5 bps                56234.13        35.48      562.34       11.2x            12.05%
+    7 bps                22387.21         7.08      223.87       14.1x             9.57%
+    10 bps                4466.84         1.78       44.67       14.1x             9.57%
+    15 bps                 707.95         1.12        7.08        8.9x            15.17%
+    20 bps                 446.68         0.18        4.47       11.2x            12.05%
+    25 bps                  22.39         0.07        0.22       22.4x             6.04%
+
+  The gap between the two sweeps is the price of believing a
+  quote that had stopped moving.
+
+  The zero-fee row is the lower bound: TDS carry and nothing
+  else. It does not depend on any exchange's schedule, so if
+  nothing clears it, no fee schedule could have rescued the trade.
+  Where it is non-zero, the fee level that zeroes it out is the
+  break-even fee - the number this project should be quoting.
+

@@ -92,6 +92,22 @@ rejected, not that the market was calm.
   wazirx  BTC_INR          94     94       0      0  100.0%  ok
 ```
 
+## 4b. The edge census — what was actually on offer
+
+```sh
+./build/edge.exe ../data/ws/*.arb1        # the whole corpus at once
+```
+
+Answers the question the backtester cannot. A backtest that finds zero trades reports
+zero of everything, which does not distinguish "one basis point short" from "two orders
+of magnitude short". This walks every scan across every file and reports the
+distribution of gross edge, book availability per venue, and a sweep of the cost floor.
+
+The sweep is the point. Venue taker fees in `cost/config.hpp` are placeholders, so a
+single verdict computed from them is not publishable. Sweeping reports the **fee level
+at which arbitrage flips viable** instead — a result that survives the schedule
+changing. The zero-fee row charges TDS and nothing else, and is a genuine lower bound.
+
 ## 5. Backtest and ablation
 
 ```sh

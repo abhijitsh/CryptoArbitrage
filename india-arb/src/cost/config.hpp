@@ -63,11 +63,25 @@ struct CostConfig {
 
     static CostConfig defaults() {
         CostConfig c;
-        // Placeholder taker fees. CoinDCX and Zebpay publish tiered schedules;
-        // these must be replaced with the real tiers before results are quoted.
-        c.venue[static_cast<std::size_t>(Venue::CoinDCX)] = VenueFees{50, 25, 0};
+        // Taker fees for the two ANALYSED venues are operator-supplied
+        // (2026-08-31): 5 bps a side on both CoinDCX and WazirX. They are not
+        // independently verified against either exchange's published tier
+        // table, and both exchanges revise those tables with promotions, so
+        // confirm before publishing a figure that depends on them.
+        //
+        // They matter enormously. At the previous placeholder of 50/20 the
+        // cost floor was 87.8 bps and nothing survived it; at 5/5 it is 17.0
+        // bps and the answer changes. That sensitivity is why edge.exe sweeps
+        // the fee rather than trusting any single row, this one included.
+        //
+        // There is one taker_bps per venue, applied to whichever leg that
+        // venue is on. If a venue ever charges differently for buying and
+        // selling, this struct cannot express it and will need a second field.
+        c.venue[static_cast<std::size_t>(Venue::CoinDCX)] = VenueFees{5, 25, 0};
+        c.venue[static_cast<std::size_t>(Venue::WazirX)]  = VenueFees{5, 20, 0};
+        // Zebpay is Monitor-only - scan() never pairs it - so this remains an
+        // unverified placeholder and reaches no traded number.
         c.venue[static_cast<std::size_t>(Venue::Zebpay)]  = VenueFees{45, 15, 0};
-        c.venue[static_cast<std::size_t>(Venue::WazirX)]  = VenueFees{20, 20, 0};
         return c;
     }
 
